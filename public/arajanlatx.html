@@ -59,20 +59,32 @@
   .validity { break-inside: avoid; }
   .sep { break-before: page; page-break-before: always; margin-top: 0; }
   .guide-h { margin-top: 16px; }
-  .field input, .field textarea {
-    height: auto !important;
-    min-height: 0 !important;
-    overflow: visible !important;
+  .field input {
     background: transparent !important;
     border: 1px solid var(--border) !important;
     color: var(--ink) !important;
     padding: 6px 8px !important;
     border-radius: 5px !important;
   }
+  .field textarea { display: none !important; }
   .field label { color: var(--muted) !important; }
   .validity { background: var(--honey-bg) !important; border: 1px solid var(--honey) !important; }
   .validity input[type="date"] { color: var(--ink) !important; }
 }
+.print-proxy {
+  display: none;
+  white-space: pre-wrap;
+  font-family: var(--ff-body);
+  font-size: 14px;
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  background: transparent;
+  line-height: 1.65;
+  word-break: break-word;
+}
+@media print { .print-proxy { display: block; } }
 
 body {
   background: var(--bg); color: var(--ink);
@@ -479,6 +491,22 @@ function initAutoResize() {
   });
 }
 initAutoResize();
+
+// ── Print: replace textareas with divs so all text is visible ──
+window.addEventListener('beforeprint', () => {
+  document.querySelectorAll('.field textarea').forEach(ta => {
+    let proxy = ta.nextElementSibling;
+    if (!proxy || !proxy.classList.contains('print-proxy')) {
+      proxy = document.createElement('div');
+      proxy.className = 'print-proxy';
+      ta.after(proxy);
+    }
+    proxy.textContent = ta.value;
+  });
+});
+window.addEventListener('afterprint', () => {
+  document.querySelectorAll('.field .print-proxy').forEach(d => d.remove());
+});
 
 // ── Pricing calc ──
 function ft(n) { return n.toLocaleString('hu-HU') + ' Ft'; }
