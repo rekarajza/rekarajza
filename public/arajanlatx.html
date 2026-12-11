@@ -47,6 +47,8 @@
 .tb-actions button:hover { opacity: 0.82; }
 .btn-save   { background: var(--fern); color: #fff; }
 .btn-export { background: var(--surface); color: var(--ink); border: 1px solid var(--border) !important; }
+.btn-undo   { background: var(--surface); color: var(--muted); border: 1px solid var(--border) !important; }
+.btn-undo:disabled { opacity: 0.35; cursor: default; }
 @page { margin: 1.5cm; }
 @media print {
   .toolbar { display: none !important; }
@@ -137,7 +139,7 @@ thead th.c { text-align: center; }
 tbody td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
 tbody tr:last-child td { border-bottom: none; }
 tbody tr:hover td { background: color-mix(in srgb, var(--fennel) 60%, transparent); }
-td.r { text-align: right; }
+td.r { text-align: right; white-space: nowrap; }
 td.c { text-align: center; }
 .tn { font-weight: 500; display: block; }
 .ts { font-size: 11.5px; color: var(--muted); display: block; margin-top: 1px; }
@@ -265,6 +267,7 @@ tr.row-hidden { display: none !important; }
   <div class="tb-inner">
     <span class="tb-logo">Réka rajza – Árajánlat</span>
     <div class="tb-actions">
+      <button class="btn-undo" id="btn-undo" onclick="undoAction()" disabled title="Visszavonás (Ctrl+Z)">↩ Visszavonás</button>
       <button class="btn-save" id="btn-save" onclick="saveQuote()">💾 Mentés</button>
       <button class="btn-export" onclick="window.print()">🖨 Exportálás / PDF</button>
     </div>
@@ -725,6 +728,79 @@ function restoreAllRows() {
   updateRestoreBar();
 }
 
+// ── Undo stack ──
+const undoStack = [];
+const MAX_UNDO = 40;
+let lastUndoKey = null;
+
+function getStateSnapshot() {
+  return {
+    text: getEditableText(),
+    rows: Array.from({length: ROW_COUNT}, (_, i) => ({
+      qty:  document.querySelector(`.qty[data-i="${i}"]`)?.value  || '0',
+      unit: document.querySelector(`.unit[data-i="${i}"]`)?.value || '0',
+    })),
+    discounts: JSON.parse(JSON.stringify(rowDiscounts)),
+    hidden: Array.from(hiddenRows),
+  };
+}
+
+function pushUndo() {
+  const snap = getStateSnapshot();
+  const key = JSON.stringify(snap.text) + JSON.stringify(snap.rows) + JSON.stringify(snap.discounts) + JSON.stringify(snap.hidden);
+  if (key === lastUndoKey) return;
+  lastUndoKey = key;
+  undoStack.push(snap);
+  if (undoStack.length > MAX_UNDO) undoStack.shift();
+  document.getElementById('btn-undo').disabled = false;
+}
+
+function undoAction() {
+  if (undoStack.length === 0) return;
+  const state = undoStack.pop();
+  setEditableText(state.text);
+  state.rows.forEach((row, i) => {
+    const q = document.querySelector(`.qty[data-i="${i}"]`);
+    const u = document.querySelector(`.unit[data-i="${i}"]`);
+    if (q) q.value = row.qty;
+    if (u) u.value = row.unit;
+  });
+  state.discounts.forEach((d, i) => {
+    rowDiscounts[i] = {type: d.type || 'ft', value: d.value || 0};
+    const inp = document.getElementById('dv-' + i);
+    if (inp) inp.value = d.value || '';
+    document.querySelectorAll(`.dt-btn[data-i="${i}"]`).forEach(b => b.classList.toggle('active', b.dataset.t === d.type));
+    const hasDisc = d.value > 0;
+    document.getElementById('dp-' + i)?.classList.toggle('open', hasDisc);
+    document.querySelector(`.btn-disc[data-i="${i}"]`)?.classList.toggle('has-disc', hasDisc);
+  });
+  hiddenRows.clear();
+  document.querySelectorAll('#ptbl tbody tr').forEach(r => r.classList.remove('row-hidden'));
+  state.hidden.forEach(i => {
+    hiddenRows.add(i);
+    document.querySelector(`#ptbl tbody tr:nth-child(${i+1})`)?.classList.add('row-hidden');
+  });
+  updateRestoreBar();
+  recalc();
+  saveTextToLS();
+  lastUndoKey = null;
+  document.getElementById('btn-undo').disabled = undoStack.length === 0;
+}
+
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.target.isContentEditable) {
+    e.preventDefault();
+    undoAction();
+  }
+});
+
+// Auto-push before any edit starts
+document.addEventListener('focusin', e => {
+  if (e.target.isContentEditable || e.target.matches('#ptbl input[type="number"], .disc-val, .field input, .field textarea')) {
+    pushUndo();
+  }
+});
+
 // ── Pricing calc ──
 function ft(n) { return n.toLocaleString('hu-HU') + ' Ft'; }
 function recalc() {
@@ -736,7 +812,13 @@ function recalc() {
     const d = rowDiscounts[i];
     let discAmt = 0;
     if (d.value > 0 && gross > 0) {
-      discAmt = d.type === 'pct' ? Math.round(gross * d.value / 100) : d.value;
+      if (d.type === 'pct') {
+        discAmt = Math.round(gross * d.value / 100);
+      } else if (d.type === 'db') {
+        discAmt = Math.min(Math.floor(d.value), qty) * unit;
+      } else {
+        discAmt = d.value;
+      }
       discAmt = Math.min(discAmt, gross);
     }
     const net = gross - discAmt;
@@ -745,7 +827,8 @@ function recalc() {
     if (gross === 0) {
       cell.innerHTML = '—';
     } else if (discAmt > 0) {
-      cell.innerHTML = `<span class="gross-strike">${ft(gross)}</span>${ft(net)}<span class="disc-label">−${ft(discAmt)}</span>`;
+      const dbLabel = d.type === 'db' ? `${Math.min(Math.floor(d.value), qty)} db ingyenes = ` : '';
+      cell.innerHTML = `<span class="gross-strike">${ft(gross)}</span>${ft(net)}<span class="disc-label">−${dbLabel}${ft(discAmt)}</span>`;
     } else {
       cell.textContent = ft(gross);
     }
@@ -755,9 +838,21 @@ function recalc() {
 document.getElementById('ptbl').addEventListener('input', recalc);
 recalc();
 
+// Add "Db" as 3rd discount type option (dynamically, before event listeners run)
+document.querySelectorAll('.disc-type').forEach(typeEl => {
+  const i = typeEl.querySelector('.dt-btn').dataset.i;
+  const btn = document.createElement('button');
+  btn.className = 'dt-btn';
+  btn.dataset.i = i;
+  btn.dataset.t = 'db';
+  btn.textContent = 'Db';
+  typeEl.appendChild(btn);
+});
+
 // ── Row hide / discount event listeners ──
 document.querySelectorAll('.btn-hide').forEach(btn => {
   btn.addEventListener('click', () => {
+    pushUndo();
     const i = parseInt(btn.dataset.i);
     const row = document.querySelector(`#ptbl tbody tr:nth-child(${i+1})`);
     row.classList.add('row-hidden');
