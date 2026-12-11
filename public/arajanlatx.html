@@ -213,6 +213,51 @@ table input.unit { width: 90px; text-align: right; }
 .badge { display: inline-block; background: var(--fennel); color: var(--fern); font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; padding: 2px 9px; border-radius: 20px; margin-bottom: 7px; }
 .card-name { font-family: var(--ff-display); font-size: 1.15rem; font-weight: 600; color: var(--ink); margin: 0 0 5px; }
 .card-desc { font-size: 13px; color: var(--muted); margin: 0; line-height: 1.65; }
+
+/* ── Row actions (screen only) ── */
+.act-col { width: 1px; white-space: nowrap; padding: 6px 10px !important; vertical-align: middle; }
+@media print { .act-col { display: none !important; } }
+tr.row-hidden { display: none !important; }
+.act-btns { display: flex; gap: 4px; align-items: center; justify-content: flex-end; }
+.btn-disc {
+  font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 5px; border: none; cursor: pointer;
+  background: var(--fennel); color: var(--fern); transition: background 0.12s, color 0.12s; font-family: var(--ff-body);
+}
+.btn-disc:hover, .btn-disc.has-disc { background: var(--fern); color: #fff; }
+.btn-hide {
+  font-size: 14px; line-height: 1; padding: 2px 7px; border-radius: 5px; border: none; cursor: pointer;
+  background: transparent; color: var(--muted); transition: color 0.12s, background 0.12s; font-family: var(--ff-body);
+}
+.btn-hide:hover { color: #c0392b; background: #fdecea; }
+
+/* Discount panel */
+.disc-panel { display: none; margin-top: 7px; }
+.disc-panel.open { display: block; }
+.disc-row { display: flex; gap: 4px; align-items: center; }
+.disc-val {
+  width: 74px; padding: 4px 6px; font-size: 12px; border: 1px solid var(--border); border-radius: 5px;
+  background: var(--bg); color: var(--ink); font-family: var(--ff-body); font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield; appearance: textfield;
+}
+.disc-val:focus { outline: none; border-color: var(--fern); }
+.disc-type { display: flex; border: 1px solid var(--border); border-radius: 5px; overflow: hidden; }
+.dt-btn {
+  padding: 3px 9px; font-size: 11px; font-weight: 700; border: none; cursor: pointer;
+  background: var(--bg); color: var(--muted); transition: background 0.12s, color 0.12s; font-family: var(--ff-body);
+}
+.dt-btn.active { background: var(--fern); color: #fff; }
+.disc-clear { background: transparent; border: none; color: var(--muted); cursor: pointer; font-size: 14px; padding: 1px 4px; line-height: 1; }
+.disc-clear:hover { color: #c0392b; }
+
+/* Total cell with discount */
+.gross-strike { text-decoration: line-through; opacity: 0.38; font-size: 11px; display: block; font-weight: 400; color: var(--muted); }
+.disc-label { font-size: 11px; color: var(--fern); display: block; font-weight: 600; }
+
+/* Restore hidden bar */
+.restore-bar { display: none; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--muted); }
+.restore-bar.vis { display: flex; }
+.restore-bar button { background: none; border: none; color: var(--fern); font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: underline; font-family: var(--ff-body); }
+@media print { .restore-bar { display: none !important; } }
 </style>
 
 <!-- ── Toolbar ── -->
@@ -272,6 +317,7 @@ table input.unit { width: 90px; text-align: right; }
           <th class="c">Db</th>
           <th class="r">Egységár</th>
           <th class="r">Összesen</th>
+          <th class="act-col"></th>
         </tr>
       </thead>
       <tbody>
@@ -283,6 +329,22 @@ table input.unit { width: 90px; text-align: right; }
           <td class="c"><input type="number" class="qty" min="0" value="0" data-i="0"></td>
           <td class="r"><input type="number" class="unit" min="0" value="0" data-i="0">&nbsp;Ft</td>
           <td class="r rt" id="r0">—</td>
+          <td class="act-col">
+            <div class="act-btns">
+              <button class="btn-disc" data-i="0" title="Kedvezmény">−%</button>
+              <button class="btn-hide" data-i="0" title="Elrejt">×</button>
+            </div>
+            <div class="disc-panel" id="dp-0">
+              <div class="disc-row">
+                <input type="number" class="disc-val" id="dv-0" data-i="0" min="0" placeholder="0">
+                <div class="disc-type">
+                  <button class="dt-btn active" data-i="0" data-t="ft">Ft</button>
+                  <button class="dt-btn" data-i="0" data-t="pct">%</button>
+                </div>
+                <button class="disc-clear" data-i="0">×</button>
+              </div>
+            </div>
+          </td>
         </tr>
         <tr>
           <td>
@@ -292,6 +354,22 @@ table input.unit { width: 90px; text-align: right; }
           <td class="c"><input type="number" class="qty" min="0" value="0" data-i="1"></td>
           <td class="r"><input type="number" class="unit" min="0" value="0" data-i="1">&nbsp;Ft</td>
           <td class="r rt" id="r1">—</td>
+          <td class="act-col">
+            <div class="act-btns">
+              <button class="btn-disc" data-i="1" title="Kedvezmény">−%</button>
+              <button class="btn-hide" data-i="1" title="Elrejt">×</button>
+            </div>
+            <div class="disc-panel" id="dp-1">
+              <div class="disc-row">
+                <input type="number" class="disc-val" id="dv-1" data-i="1" min="0" placeholder="0">
+                <div class="disc-type">
+                  <button class="dt-btn active" data-i="1" data-t="ft">Ft</button>
+                  <button class="dt-btn" data-i="1" data-t="pct">%</button>
+                </div>
+                <button class="disc-clear" data-i="1">×</button>
+              </div>
+            </div>
+          </td>
         </tr>
         <tr>
           <td>
@@ -301,6 +379,22 @@ table input.unit { width: 90px; text-align: right; }
           <td class="c"><input type="number" class="qty" min="0" value="0" data-i="2"></td>
           <td class="r"><input type="number" class="unit" min="0" value="0" data-i="2">&nbsp;Ft</td>
           <td class="r rt" id="r2">—</td>
+          <td class="act-col">
+            <div class="act-btns">
+              <button class="btn-disc" data-i="2" title="Kedvezmény">−%</button>
+              <button class="btn-hide" data-i="2" title="Elrejt">×</button>
+            </div>
+            <div class="disc-panel" id="dp-2">
+              <div class="disc-row">
+                <input type="number" class="disc-val" id="dv-2" data-i="2" min="0" placeholder="0">
+                <div class="disc-type">
+                  <button class="dt-btn active" data-i="2" data-t="ft">Ft</button>
+                  <button class="dt-btn" data-i="2" data-t="pct">%</button>
+                </div>
+                <button class="disc-clear" data-i="2">×</button>
+              </div>
+            </div>
+          </td>
         </tr>
         <tr>
           <td>
@@ -310,6 +404,22 @@ table input.unit { width: 90px; text-align: right; }
           <td class="c"><input type="number" class="qty" min="0" value="0" data-i="3"></td>
           <td class="r"><input type="number" class="unit" min="0" value="0" data-i="3">&nbsp;Ft</td>
           <td class="r rt" id="r3">—</td>
+          <td class="act-col">
+            <div class="act-btns">
+              <button class="btn-disc" data-i="3" title="Kedvezmény">−%</button>
+              <button class="btn-hide" data-i="3" title="Elrejt">×</button>
+            </div>
+            <div class="disc-panel" id="dp-3">
+              <div class="disc-row">
+                <input type="number" class="disc-val" id="dv-3" data-i="3" min="0" placeholder="0">
+                <div class="disc-type">
+                  <button class="dt-btn active" data-i="3" data-t="ft">Ft</button>
+                  <button class="dt-btn" data-i="3" data-t="pct">%</button>
+                </div>
+                <button class="disc-clear" data-i="3">×</button>
+              </div>
+            </div>
+          </td>
         </tr>
         <tr>
           <td>
@@ -319,6 +429,22 @@ table input.unit { width: 90px; text-align: right; }
           <td class="c"><input type="number" class="qty" min="0" value="0" data-i="4"></td>
           <td class="r"><input type="number" class="unit" min="0" value="0" data-i="4">&nbsp;Ft</td>
           <td class="r rt" id="r4">—</td>
+          <td class="act-col">
+            <div class="act-btns">
+              <button class="btn-disc" data-i="4" title="Kedvezmény">−%</button>
+              <button class="btn-hide" data-i="4" title="Elrejt">×</button>
+            </div>
+            <div class="disc-panel" id="dp-4">
+              <div class="disc-row">
+                <input type="number" class="disc-val" id="dv-4" data-i="4" min="0" placeholder="0">
+                <div class="disc-type">
+                  <button class="dt-btn active" data-i="4" data-t="ft">Ft</button>
+                  <button class="dt-btn" data-i="4" data-t="pct">%</button>
+                </div>
+                <button class="disc-clear" data-i="4">×</button>
+              </div>
+            </div>
+          </td>
         </tr>
         <tr>
           <td>
@@ -328,6 +454,22 @@ table input.unit { width: 90px; text-align: right; }
           <td class="c"><input type="number" class="qty" min="0" value="0" data-i="5"></td>
           <td class="r"><input type="number" class="unit" min="0" value="0" data-i="5">&nbsp;Ft</td>
           <td class="r rt" id="r5">—</td>
+          <td class="act-col">
+            <div class="act-btns">
+              <button class="btn-disc" data-i="5" title="Kedvezmény">−%</button>
+              <button class="btn-hide" data-i="5" title="Elrejt">×</button>
+            </div>
+            <div class="disc-panel" id="dp-5">
+              <div class="disc-row">
+                <input type="number" class="disc-val" id="dv-5" data-i="5" min="0" placeholder="0">
+                <div class="disc-type">
+                  <button class="dt-btn active" data-i="5" data-t="ft">Ft</button>
+                  <button class="dt-btn" data-i="5" data-t="pct">%</button>
+                </div>
+                <button class="disc-clear" data-i="5">×</button>
+              </div>
+            </div>
+          </td>
         </tr>
         <tr>
           <td>
@@ -337,6 +479,22 @@ table input.unit { width: 90px; text-align: right; }
           <td class="c"><input type="number" class="qty" min="0" value="0" data-i="6"></td>
           <td class="r"><input type="number" class="unit" min="0" value="0" data-i="6">&nbsp;Ft</td>
           <td class="r rt" id="r6">—</td>
+          <td class="act-col">
+            <div class="act-btns">
+              <button class="btn-disc" data-i="6" title="Kedvezmény">−%</button>
+              <button class="btn-hide" data-i="6" title="Elrejt">×</button>
+            </div>
+            <div class="disc-panel" id="dp-6">
+              <div class="disc-row">
+                <input type="number" class="disc-val" id="dv-6" data-i="6" min="0" placeholder="0">
+                <div class="disc-type">
+                  <button class="dt-btn active" data-i="6" data-t="ft">Ft</button>
+                  <button class="dt-btn" data-i="6" data-t="pct">%</button>
+                </div>
+                <button class="disc-clear" data-i="6">×</button>
+              </div>
+            </div>
+          </td>
         </tr>
         <tr>
           <td>
@@ -346,6 +504,22 @@ table input.unit { width: 90px; text-align: right; }
           <td class="c"><input type="number" class="qty" min="0" value="0" data-i="7"></td>
           <td class="r"><input type="number" class="unit" min="0" value="0" data-i="7">&nbsp;Ft</td>
           <td class="r rt" id="r7">—</td>
+          <td class="act-col">
+            <div class="act-btns">
+              <button class="btn-disc" data-i="7" title="Kedvezmény">−%</button>
+              <button class="btn-hide" data-i="7" title="Elrejt">×</button>
+            </div>
+            <div class="disc-panel" id="dp-7">
+              <div class="disc-row">
+                <input type="number" class="disc-val" id="dv-7" data-i="7" min="0" placeholder="0">
+                <div class="disc-type">
+                  <button class="dt-btn active" data-i="7" data-t="ft">Ft</button>
+                  <button class="dt-btn" data-i="7" data-t="pct">%</button>
+                </div>
+                <button class="disc-clear" data-i="7">×</button>
+              </div>
+            </div>
+          </td>
         </tr>
         <tr class="sub">
           <td>
@@ -355,9 +529,29 @@ table input.unit { width: 90px; text-align: right; }
           <td class="c"><input type="number" class="qty" min="0" value="0" data-i="8"></td>
           <td class="r"><input type="number" class="unit" min="0" value="0" data-i="8">&nbsp;Ft</td>
           <td class="r rt" id="r8">—</td>
+          <td class="act-col">
+            <div class="act-btns">
+              <button class="btn-disc" data-i="8" title="Kedvezmény">−%</button>
+              <button class="btn-hide" data-i="8" title="Elrejt">×</button>
+            </div>
+            <div class="disc-panel" id="dp-8">
+              <div class="disc-row">
+                <input type="number" class="disc-val" id="dv-8" data-i="8" min="0" placeholder="0">
+                <div class="disc-type">
+                  <button class="dt-btn active" data-i="8" data-t="ft">Ft</button>
+                  <button class="dt-btn" data-i="8" data-t="pct">%</button>
+                </div>
+                <button class="disc-clear" data-i="8">×</button>
+              </div>
+            </div>
+          </td>
         </tr>
       </tbody>
     </table>
+  </div>
+  <div class="restore-bar" id="restore-bar">
+    <span id="restore-txt"></span>
+    <button onclick="restoreAllRows()">Visszaállítás</button>
   </div>
   <div class="grand">
     <span class="grand-lbl" id="e-grand-lbl" contenteditable="true">Végösszeg</span>
@@ -508,6 +702,29 @@ window.addEventListener('afterprint', () => {
   document.querySelectorAll('.field .print-proxy').forEach(d => d.remove());
 });
 
+// ── Row state: discounts + hidden ──
+const rowDiscounts = Array.from({length: ROW_COUNT}, () => ({type: 'ft', value: 0}));
+const hiddenRows   = new Set();
+
+function updateRestoreBar() {
+  const bar = document.getElementById('restore-bar');
+  const n = hiddenRows.size;
+  if (n > 0) {
+    bar.classList.add('vis');
+    document.getElementById('restore-txt').textContent = n + ' tétel el van rejtve –';
+  } else {
+    bar.classList.remove('vis');
+  }
+}
+
+function restoreAllRows() {
+  hiddenRows.forEach(i => {
+    document.querySelector(`#ptbl tbody tr:nth-child(${i+1})`).classList.remove('row-hidden');
+  });
+  hiddenRows.clear();
+  updateRestoreBar();
+}
+
 // ── Pricing calc ──
 function ft(n) { return n.toLocaleString('hu-HU') + ' Ft'; }
 function recalc() {
@@ -515,14 +732,79 @@ function recalc() {
   for (let i = 0; i < ROW_COUNT; i++) {
     const qty  = parseInt(document.querySelector(`.qty[data-i="${i}"]`).value,  10) || 0;
     const unit = parseInt(document.querySelector(`.unit[data-i="${i}"]`).value, 10) || 0;
-    const row  = qty * unit;
-    grand += row;
-    document.getElementById('r' + i).textContent = row > 0 ? ft(row) : '—';
+    const gross = qty * unit;
+    const d = rowDiscounts[i];
+    let discAmt = 0;
+    if (d.value > 0 && gross > 0) {
+      discAmt = d.type === 'pct' ? Math.round(gross * d.value / 100) : d.value;
+      discAmt = Math.min(discAmt, gross);
+    }
+    const net = gross - discAmt;
+    grand += net;
+    const cell = document.getElementById('r' + i);
+    if (gross === 0) {
+      cell.innerHTML = '—';
+    } else if (discAmt > 0) {
+      cell.innerHTML = `<span class="gross-strike">${ft(gross)}</span>${ft(net)}<span class="disc-label">−${ft(discAmt)}</span>`;
+    } else {
+      cell.textContent = ft(gross);
+    }
   }
   document.getElementById('grand').textContent = ft(grand);
 }
 document.getElementById('ptbl').addEventListener('input', recalc);
 recalc();
+
+// ── Row hide / discount event listeners ──
+document.querySelectorAll('.btn-hide').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const i = parseInt(btn.dataset.i);
+    const row = document.querySelector(`#ptbl tbody tr:nth-child(${i+1})`);
+    row.classList.add('row-hidden');
+    hiddenRows.add(i);
+    updateRestoreBar();
+  });
+});
+
+document.querySelectorAll('.btn-disc').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const i = parseInt(btn.dataset.i);
+    const panel = document.getElementById('dp-' + i);
+    const isOpen = panel.classList.toggle('open');
+    btn.classList.toggle('has-disc', isOpen || rowDiscounts[i].value > 0);
+  });
+});
+
+document.querySelectorAll('.dt-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const i = parseInt(btn.dataset.i);
+    rowDiscounts[i].type = btn.dataset.t;
+    btn.closest('.disc-type').querySelectorAll('.dt-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    recalc();
+  });
+});
+
+document.querySelectorAll('.disc-val').forEach(inp => {
+  inp.addEventListener('input', () => {
+    const i = parseInt(inp.dataset.i);
+    rowDiscounts[i].value = parseFloat(inp.value) || 0;
+    const btn = document.querySelector(`.btn-disc[data-i="${i}"]`);
+    btn.classList.toggle('has-disc', rowDiscounts[i].value > 0);
+    recalc();
+  });
+});
+
+document.querySelectorAll('.disc-clear').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const i = parseInt(btn.dataset.i);
+    rowDiscounts[i].value = 0;
+    document.getElementById('dv-' + i).value = '';
+    document.getElementById('dp-' + i).classList.remove('open');
+    document.querySelector(`.btn-disc[data-i="${i}"]`).classList.remove('has-disc');
+    recalc();
+  });
+});
 
 // ── Image upload ──
 const fileInput = document.getElementById('img-input');
@@ -629,7 +911,9 @@ function getFormData() {
     rows: Array.from({length: ROW_COUNT}, (_, i) => ({
       qty:  document.querySelector(`.qty[data-i="${i}"]`)?.value  || '0',
       unit: document.querySelector(`.unit[data-i="${i}"]`)?.value || '0',
+      disc: rowDiscounts[i],
     })),
+    hiddenRows: Array.from(hiddenRows),
   };
 }
 
@@ -647,11 +931,34 @@ function setFormData(data) {
   s('f-rights',    data.rights);
   s('f-payment',   data.payment);
   s('f-notes',     data.notes);
+  // Restore hidden rows
+  hiddenRows.clear();
+  document.querySelectorAll('#ptbl tbody tr').forEach(r => r.classList.remove('row-hidden'));
+  (data.hiddenRows || []).forEach(i => {
+    hiddenRows.add(i);
+    document.querySelector(`#ptbl tbody tr:nth-child(${i+1})`)?.classList.add('row-hidden');
+  });
+  updateRestoreBar();
+
   (data.rows || []).forEach((row, i) => {
     const q = document.querySelector(`.qty[data-i="${i}"]`);
     const u = document.querySelector(`.unit[data-i="${i}"]`);
     if (q) q.value = row.qty;
     if (u) u.value = row.unit;
+    if (row.disc) {
+      rowDiscounts[i] = {type: row.disc.type || 'ft', value: row.disc.value || 0};
+      const inp = document.getElementById('dv-' + i);
+      if (inp && row.disc.value > 0) inp.value = row.disc.value;
+      // Restore type toggle
+      document.querySelectorAll(`.dt-btn[data-i="${i}"]`).forEach(b => {
+        b.classList.toggle('active', b.dataset.t === rowDiscounts[i].type);
+      });
+      // Show panel if discount active
+      if (row.disc.value > 0) {
+        document.getElementById('dp-' + i)?.classList.add('open');
+        document.querySelector(`.btn-disc[data-i="${i}"]`)?.classList.add('has-disc');
+      }
+    }
   });
   recalc();
   document.querySelectorAll('.field textarea').forEach(ta => autoResize(ta));
